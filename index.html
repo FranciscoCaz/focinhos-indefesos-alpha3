@@ -1,0 +1,3071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- Focinhos Indefesos • Gestão Diária ONG | Versão: v0.4.1-alpha (Versão Alpha) -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Focinhos Indefesos • Gestão Diária ONG (v0.4.1-alpha)</title>
+
+    <!-- Meta tags nativas para abrir em tela cheia (modo aplicativo) no iOS e Android -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Focinhos">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Focinhos Indefesos">
+    <meta name="theme-color" content="#0F766E">
+    <!-- Importante: não declarar <link rel="manifest" href=""> vazio aqui, pois o iOS Safari trata como manifesto inválido e cancela o modo tela cheia -->
+
+    <!-- Fonte Inter do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#F0FDFA',
+                            100: '#CCFBF1',
+                            200: '#99F6E4',
+                            500: '#14B8A6',
+                            600: '#0D9488',
+                            700: '#0F766E',
+                            800: '#115E59',
+                            900: '#134E4A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js para gráficos financeiros -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Ajustes finos de usabilidade mobile e barra de rolagem limpa */
+        html, body {
+            overscroll-behavior-y: none; /* Impede o "puxar para recarregar" do navegador */
+        }
+        body {
+            background-color: #F8FAFC;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Evita seleção acidental de texto em botões e barras de navegação */
+        button, nav {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Áreas seguras para telas com notch / barra de gestos no modo tela cheia */
+        .pt-safe {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animação suave para modais e toasts */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== CABEÇALHO FIXO ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm pt-safe">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <!-- Marca da ONG -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-brand-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="paw-print" class="w-5 h-5"></i>
+                </div>
+                <div class="truncate">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">Focinhos Indefesos</h1>
+                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase tracking-wide shrink-0">v0.4.1-alpha</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">Gestão Diária • Versão Alpha</p>
+                </div>
+            </div>
+
+            <!-- Navegação Desktop (visível a partir de md) -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70" id="desktop-nav">
+                <button onclick="switchTab('financas')" data-tab="financas" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-4 h-4"></i> Finanças
+                </button>
+                <button onclick="switchTab('animais')" data-tab="animais" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="dog" class="w-4 h-4"></i> Animais
+                </button>
+                <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 relative">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i> Agenda
+                    <span id="badge-agenda-desktop" class="hidden ml-0.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('lts')" data-tab="lts" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="home" class="w-4 h-4"></i> LTs & Adoção
+                </button>
+                <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 relative">
+                    <i data-lucide="package" class="w-4 h-4"></i> Estoque
+                    <span id="badge-estoque-desktop" class="hidden ml-0.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">!</span>
+                </button>
+            </nav>
+
+            <!-- Ações Rápidas do Cabeçalho -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-install-pwa" onclick="handleInstallAppClick()" title="Instalar como Aplicativo" class="p-2 sm:px-3 sm:py-2 rounded-xl text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/80 transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Instalar App</span>
+                </button>
+                <button onclick="exportFinancialCSV()" title="Exportar Prestação de Contas (CSV)" class="p-2 sm:px-3 sm:py-2 rounded-xl text-slate-600 hover:text-brand-700 hover:bg-brand-50 border border-transparent hover:border-brand-100 transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Exportar CSV</span>
+                </button>
+                <button onclick="openResetModal()" title="Resetar dados de exemplo" class="p-2 rounded-xl text-slate-500 hover:text-amber-700 hover:bg-amber-50 border border-transparent hover:border-amber-100 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-28 md:pb-12">
+
+        <!-- ========================================================= -->
+        <!-- ABA 1: FINANÇAS                                           -->
+        <!-- ========================================================= -->
+        <section id="tab-financas" class="tab-section space-y-5">
+            <!-- Topo da Aba -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Controle Financeiro</h2>
+                    <p class="text-sm text-slate-500">Resumo mensal, contas em aberto e prestação de contas.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportFinancialCSV()" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-brand-700"></i>
+                        <span>Prestação CSV</span>
+                    </button>
+                    <button onclick="openFinanceModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Novo Lançamento</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegação mensal do controle financeiro -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Visualizando o mês</p>
+                    <p id="finance-month-label" class="text-sm font-bold text-slate-800 mt-0.5">Mês atual</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="changeFinanceMonth(-1)" aria-label="Mês anterior" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <input type="month" id="finance-month-picker" aria-label="Selecionar mês" onchange="setFinanceMonth(this.value)" class="min-w-0 flex-1 sm:flex-none px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                    <button type="button" onclick="changeFinanceMonth(1)" aria-label="Próximo mês" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="goToCurrentFinanceMonth()" class="px-3 py-2.5 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold whitespace-nowrap">Hoje</button>
+                </div>
+            </div>
+
+            <!-- Cards de Resumo -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="finance-summary-cards">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <!-- Gráfico + Lista de Lançamentos -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Card Gráfico de Rosca -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Gastos por Categoria</h3>
+                            <p class="text-xs text-slate-500">Saídas por categoria no mês selecionado</p>
+                        </div>
+                        <span class="p-2 rounded-xl bg-brand-50 text-brand-700">
+                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-60 flex items-center justify-center">
+                        <canvas id="expensesChart"></canvas>
+                        <div id="chart-empty-state" class="hidden text-center text-slate-400 text-sm px-4">
+                            Sem saídas cadastradas ainda.
+                        </div>
+                    </div>
+                    <div id="chart-legend" class="mt-4 grid grid-cols-2 gap-2 text-xs">
+                        <!-- Legenda dinâmica -->
+                    </div>
+                </div>
+
+                <!-- Lista de Lançamentos -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-900 text-base">Lançamentos</h3>
+                        <!-- Filtros Rápidos -->
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0" id="finance-filters">
+                            <button onclick="setFinanceFilter('todos')" data-filter="todos" class="fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Todos</button>
+                            <button onclick="setFinanceFilter('entrada')" data-filter="entrada" class="fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Entradas</button>
+                            <button onclick="setFinanceFilter('saida')" data-filter="saida" class="fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Saídas</button>
+                            <button onclick="setFinanceFilter('aberto')" data-filter="aberto" class="fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Em Aberto</button>
+                            <button onclick="setFinanceFilter('quitado')" data-filter="quitado" class="fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Quitado</button>
+                        </div>
+                    </div>
+
+                    <div id="finance-list" class="space-y-2.5">
+                        <!-- Itens financeiros via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 2: ANIMAIS                                            -->
+        <!-- ========================================================= -->
+        <section id="tab-animais" class="tab-section hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Animais Resgatados</h2>
+                    <p class="text-sm text-slate-500">Situação clínica, hospedagem e disponibilidade para adoção.</p>
+                </div>
+                <button onclick="openAnimalFormModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Cadastrar Animal</span>
+                </button>
+            </div>
+
+            <!-- Busca e Filtros -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="animal-search" oninput="renderAnimals()" placeholder="Buscar por nome, espécie, sexo ou local..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition-all">
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="animal-filters">
+                    <button onclick="setAnimalFilter('todos')" data-filter="todos" class="ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Todos</button>
+                    <button onclick="setAnimalFilter('Disponível')" data-filter="Disponível" class="ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Disponível</button>
+                    <button onclick="setAnimalFilter('Em Tratamento')" data-filter="Em Tratamento" class="ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Em Tratamento</button>
+                    <button onclick="setAnimalFilter('Lar Temporário')" data-filter="Lar Temporário" class="ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Lar Temporário</button>
+                    <button onclick="setAnimalFilter('Adotado')" data-filter="Adotado" class="ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Adotado</button>
+                </div>
+            </div>
+
+            <!-- Grid de Cards de Animais -->
+            <div id="animals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 3: AGENDA DE CUIDADOS                                 -->
+        <!-- ========================================================= -->
+        <section id="tab-agenda" class="tab-section hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Agenda de Cuidados</h2>
+                    <p class="text-sm text-slate-500">Medicações, vacinas, retornos veterinários e pós-adoção.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleShowCompletedTasks()" id="btn-toggle-completed" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-slate-500"></i>
+                        <span>Ver Concluídas</span>
+                    </button>
+                    <button onclick="openTaskModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Nova Tarefa</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Seção: Para Hoje / Atrasadas -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-red-600 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                        Para Hoje & Atrasadas
+                    </h3>
+                    <span id="count-today-tasks" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">0</span>
+                </div>
+                <div id="tasks-today-list" class="space-y-2.5">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <!-- Seção: Próximos Dias -->
+            <div class="space-y-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-brand-700 flex items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        Próximos Dias
+                    </h3>
+                    <span id="count-upcoming-tasks" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">0</span>
+                </div>
+                <div id="tasks-upcoming-list" class="space-y-2.5">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <!-- Seção: Concluídas (oculta por padrão) -->
+            <div id="tasks-completed-wrapper" class="hidden space-y-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                        <i data-lucide="check-check" class="w-4 h-4"></i>
+                        Concluídas Recentemente
+                    </h3>
+                    <span id="count-completed-tasks" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+                </div>
+                <div id="tasks-completed-list" class="space-y-2">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 4: LTs & FILA DE ADOÇÃO                               -->
+        <!-- ========================================================= -->
+        <section id="tab-lts" class="tab-section hidden space-y-5">
+            <!-- Alternador Superior (Segmented Control) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="bg-slate-200/75 p-1 rounded-2xl inline-flex w-full sm:w-auto">
+                    <button onclick="switchLtsSubtab('lt')" id="subtab-btn-lt" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="home" class="w-4 h-4"></i>
+                        Lares Temporários
+                    </button>
+                    <button onclick="switchLtsSubtab('adocao')" id="subtab-btn-adocao" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                        Fila de Adoção
+                    </button>
+                </div>
+
+                <!-- Botão contextual -->
+                <button id="btn-add-lt" onclick="openLtModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Novo LT</span>
+                </button>
+                <button id="btn-add-adoption" onclick="openAdoptionModal()" class="hidden w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Novo Interessado</span>
+                </button>
+            </div>
+
+            <!-- Visão 1: Lares Temporários -->
+            <div id="view-lt" class="space-y-4">
+                <div id="lts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Cards de LTs via JS -->
+                </div>
+            </div>
+
+            <!-- Visão 2: Fila de Adoção -->
+            <div id="view-adocao" class="hidden space-y-4">
+                <div id="adoptions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Cards de Interessados via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 5: ESTOQUE & PONTOS DE COLETA                         -->
+        <!-- ========================================================= -->
+        <section id="tab-estoque" class="tab-section hidden space-y-6">
+            <!-- Card de Alerta / Pedido de Doação para Instagram -->
+            <div id="instagram-alert-card" class="hidden rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 border border-amber-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="megaphone" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Itens precisando de reposição!</h3>
+                            <p id="instagram-alert-summary" class="text-sm text-slate-600 mt-0.5"></p>
+                        </div>
+                    </div>
+                    <button onclick="copyInstagramDonationText()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm shrink-0 transition-all">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Copiar pedido p/ Instagram</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Seção 1: Termômetro de Estoque -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Termômetro de Estoque</h2>
+                        <p class="text-sm text-slate-500">Toque para atualizar o nível dos itens essenciais.</p>
+                    </div>
+                    <button onclick="openStockItemModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4 text-brand-700"></i>
+                        <span>Novo Item</span>
+                    </button>
+                </div>
+
+                <div id="stock-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Itens do termômetro via JS -->
+                </div>
+            </div>
+
+            <!-- Seção 2: Pontos de Coleta -->
+            <div class="space-y-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Pontos de Coleta</h2>
+                        <p class="text-sm text-slate-500">Parceiros de Porto União & União da Vitória.</p>
+                    </div>
+                    <button onclick="openCollectionPointModal()" class="px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="map-pin-plus" class="w-4 h-4"></i>
+                        <span>Novo Ponto</span>
+                    </button>
+                </div>
+
+                <div id="collection-points-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Pontos de coleta via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Rodapé discreto de versão -->
+        <footer class="mt-8 pt-4 border-t border-slate-200/70 text-center text-[11px] text-slate-400">
+            <span id="app-footer-version" class="font-semibold text-slate-500">Focinhos Indefesos • v0.4.1-alpha (Versão Alpha)</span>
+            <span class="mx-1">•</span>
+            <span>Software em desenvolvimento</span>
+        </footer>
+    </main>
+
+    <!-- ==================== BARRA DE NAVEGAÇÃO INFERIOR MOBILE ==================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <div class="grid grid-cols-5 h-16 max-w-lg mx-auto">
+            <button onclick="switchTab('financas')" data-tab="financas" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+                <span>Finanças</span>
+            </button>
+            <button onclick="switchTab('animais')" data-tab="animais" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+                <i data-lucide="dog" class="w-5 h-5"></i>
+                <span>Animais</span>
+            </button>
+            <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-btn-mobile relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+                <div class="relative">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    <span id="badge-agenda-mobile" class="hidden absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span>
+                </div>
+                <span>Agenda</span>
+            </button>
+            <button onclick="switchTab('lts')" data-tab="lts" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span>LTs/Adoção</span>
+            </button>
+            <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn-mobile relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+                <div class="relative">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                    <span id="badge-estoque-mobile" class="hidden absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+                </div>
+                <span>Estoque</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== CONTÊINER DE TOASTS ==================== -->
+    <div id="toast-container" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== MODAL GENÉRICO REUTILIZÁVEL ==================== -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto" onclick="if(event.target === this) closeModal()">
+        <div id="modal-card" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 max-h-[90vh] flex flex-col animate-slide-up overflow-hidden">
+            <!-- Cabeçalho do Modal -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="modal-title" class="font-bold text-slate-900 text-lg">Título</h3>
+                <button onclick="closeModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- Corpo do Modal -->
+            <div id="modal-body" class="p-5 overflow-y-auto space-y-4">
+                <!-- Preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT DA APLICAÇÃO ==================== -->
+    <script>
+        /**
+         * ====================================================================
+         * FOCINHOS INDEFESOS - APP DE GESTÃO DIÁRIA (SINGLE-FILE PWA)
+         * Versão: v0.4.1-alpha (Versão Alpha)
+         * Persistência local via localStorage com dados realistas iniciais.
+         * ====================================================================
+         */
+
+        const APP_VERSION = 'v0.4.1-alpha';
+        const APP_STAGE = 'Versão Alpha';
+        const STORAGE_KEY = 'focinhos_indefesos_data_v1';
+
+        // Helper seguro para ícones Lucide (evita erros quando aberto offline)
+        function refreshIcons(options) {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons(options);
+                }
+            } catch (err) {
+                console.warn('Lucide indisponível:', err);
+            }
+        }
+
+        // Utilitários de data relativa (sempre gera datas coerentes com o dia de hoje)
+        function getDateOffset(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate) return '-';
+            const [y, m, d] = isoDate.split('-');
+            if (!y || !m || !d) return isoDate;
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatCurrency(value) {
+            return Number(value || 0).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        function daysSince(isoDate) {
+            if (!isoDate) return null;
+            const today = new Date(getDateOffset(0) + 'T00:00:00');
+            const past = new Date(isoDate + 'T00:00:00');
+            const diff = Math.round((today - past) / (1000 * 60 * 60 * 24));
+            if (diff === 0) return 'Hoje';
+            if (diff === 1) return 'Ontem';
+            if (diff > 1) return `Há ${diff} dias`;
+            return formatDateBR(isoDate);
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function generateId(prefix) {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        // ==================== DADOS INICIAIS REALISTAS ====================
+        function getInitialSeedData() {
+            return {
+                animals: [
+                    {
+                        id: 'ani_1',
+                        name: 'Pipoca',
+                        species: 'Cão',
+                        sex: 'Fêmea',
+                        size: 'Porte Pequeno',
+                        age: '6 meses',
+                        status: 'Disponível',
+                        vaccinated: true,
+                        neutered: false,
+                        dewormed: true,
+                        location: 'LT Ana Paula',
+                        ltId: 'lt_1',
+                        notes: 'Resgatada próxima à rodoviária. Muito dócil, se dá bem com outros cães e crianças. Aguardando idade ideal para castração.',
+                        photoUrl: '',
+                        avatarColor: 'from-amber-400 to-orange-500'
+                    },
+                    {
+                        id: 'ani_2',
+                        name: 'Thor',
+                        species: 'Cão',
+                        sex: 'Macho',
+                        size: 'Porte Médio',
+                        age: '2 anos',
+                        status: 'Em Tratamento',
+                        vaccinated: true,
+                        neutered: true,
+                        dewormed: true,
+                        location: 'Clínica Vet Amigo',
+                        ltId: '',
+                        notes: 'Resgatado com fratura na pata traseira. Passou por cirurgia ortopédica e está tomando antibiótico e anti-inflamatório por 7 dias.',
+                        photoUrl: '',
+                        avatarColor: 'from-teal-500 to-emerald-600'
+                    },
+                    {
+                        id: 'ani_3',
+                        name: 'Luna',
+                        species: 'Gato',
+                        sex: 'Fêmea',
+                        size: 'Porte Pequeno',
+                        age: '1 ano',
+                        status: 'Lar Temporário',
+                        vaccinated: true,
+                        neutered: true,
+                        dewormed: true,
+                        location: 'LT Marcos & Júlia',
+                        ltId: 'lt_2',
+                        notes: 'Gatinha frajola muito carinhosa. Testada negativa para FIV/FeLV. Pronta para ir para um lar definitivo telado.',
+                        photoUrl: '',
+                        avatarColor: 'from-indigo-400 to-purple-500'
+                    },
+                    {
+                        id: 'ani_4',
+                        name: 'Bolinha',
+                        species: 'Cão',
+                        sex: 'Macho',
+                        size: 'Porte Médio',
+                        age: '3 anos',
+                        status: 'Adotado',
+                        vaccinated: true,
+                        neutered: true,
+                        dewormed: true,
+                        location: 'Família Adotante (Camila)',
+                        ltId: '',
+                        notes: 'Adotado recentemente após 4 meses sob cuidados da ONG. Adaptação excelente!',
+                        photoUrl: '',
+                        avatarColor: 'from-rose-400 to-pink-500'
+                    },
+                    {
+                        id: 'ani_5',
+                        name: 'Mingau',
+                        species: 'Gato',
+                        sex: 'Macho',
+                        size: 'Porte Pequeno',
+                        age: '4 meses',
+                        status: 'Disponível',
+                        vaccinated: false,
+                        neutered: false,
+                        dewormed: true,
+                        location: 'LT Ana Paula',
+                        ltId: 'lt_1',
+                        notes: 'Filhote branquinho resgatado no centro. Super brincalhão, já usa caixinha de areia.',
+                        photoUrl: '',
+                        avatarColor: 'from-sky-400 to-blue-500'
+                    }
+                ],
+                finances: [
+                    {
+                        id: 'fin_1',
+                        type: 'entrada',
+                        description: 'Doações via Pix (Campanha Mensal)',
+                        amount: 1450.00,
+                        category: 'Doações',
+                        date: getDateOffset(-6),
+                        status: 'Quitado',
+                        animalId: ''
+                    },
+                    {
+                        id: 'fin_2',
+                        type: 'entrada',
+                        description: 'Rifa Solidária de Outono',
+                        amount: 620.00,
+                        category: 'Eventos / Rifas',
+                        date: getDateOffset(-3),
+                        status: 'Quitado',
+                        animalId: ''
+                    },
+                    {
+                        id: 'fin_3',
+                        type: 'saida',
+                        description: 'Cirurgia ortopédica e internação - Thor',
+                        amount: 680.00,
+                        category: 'Clínica Veterinária',
+                        date: getDateOffset(-2),
+                        status: 'Em Aberto',
+                        animalId: 'ani_2'
+                    },
+                    {
+                        id: 'fin_4',
+                        type: 'saida',
+                        description: 'Compra de 3 sacos de Ração Cão Adulto 15kg',
+                        amount: 345.00,
+                        category: 'Ração',
+                        date: getDateOffset(-4),
+                        status: 'Quitado',
+                        animalId: ''
+                    },
+                    {
+                        id: 'fin_5',
+                        type: 'saida',
+                        description: 'Antibiótico, analgésico e pomada',
+                        amount: 138.50,
+                        category: 'Medicamentos',
+                        date: getDateOffset(-1),
+                        status: 'Quitado',
+                        animalId: 'ani_2'
+                    },
+                    {
+                        id: 'fin_6',
+                        type: 'saida',
+                        description: 'Castração solidária - Luna',
+                        amount: 190.00,
+                        category: 'Castrações',
+                        date: getDateOffset(-5),
+                        status: 'Quitado',
+                        animalId: 'ani_3'
+                    },
+                    {
+                        id: 'fin_7',
+                        type: 'saida',
+                        description: 'Boleto Clínica Vet Amigo (Exames FIV/FeLV)',
+                        amount: 210.00,
+                        category: 'Clínica Veterinária',
+                        date: getDateOffset(0),
+                        status: 'Em Aberto',
+                        animalId: 'ani_3'
+                    },
+                    {
+                        id: 'fin_8',
+                        type: 'saida',
+                        description: 'Transporte / Uber Pet para clínica',
+                        amount: 65.00,
+                        category: 'Outros',
+                        date: getDateOffset(-1),
+                        status: 'Quitado',
+                        animalId: 'ani_1'
+                    }
+                ],
+                tasks: [
+                    {
+                        id: 'tsk_1',
+                        animalId: 'ani_2',
+                        type: 'Medicação',
+                        description: 'Dar antibiótico Cefalexina 250mg (manhã e noite)',
+                        date: getDateOffset(0),
+                        time: '08:00',
+                        completed: false
+                    },
+                    {
+                        id: 'tsk_2',
+                        animalId: 'ani_1',
+                        type: 'Vacina',
+                        description: 'Aplicar 2ª dose da vacina V10 na clínica parceira',
+                        date: getDateOffset(-1),
+                        time: '14:30',
+                        completed: false
+                    },
+                    {
+                        id: 'tsk_3',
+                        animalId: 'ani_5',
+                        type: 'Vermífugo',
+                        description: 'Reforço de vermífugo (dose de 15 dias)',
+                        date: getDateOffset(2),
+                        time: '09:00',
+                        completed: false
+                    },
+                    {
+                        id: 'tsk_4',
+                        animalId: 'ani_2',
+                        type: 'Retorno Veterinário',
+                        description: 'Retorno para troca de curativo e avaliação dos pontos',
+                        date: getDateOffset(4),
+                        time: '16:00',
+                        completed: false
+                    },
+                    {
+                        id: 'tsk_5',
+                        animalId: 'ani_4',
+                        type: 'Pós-Adoção',
+                        description: 'Mandar mensagem para Camila pedindo fotos de adaptação',
+                        date: getDateOffset(7),
+                        time: '',
+                        completed: false
+                    }
+                ],
+                lts: [
+                    {
+                        id: 'lt_1',
+                        name: 'Ana Paula Ferreira',
+                        phone: '42999112233',
+                        accepts: 'Ambos',
+                        status: 'Lotado',
+                        neighborhood: 'Centro - Porto União'
+                    },
+                    {
+                        id: 'lt_2',
+                        name: 'Marcos & Júlia',
+                        phone: '42998445566',
+                        accepts: 'Gatos',
+                        status: 'Disponível',
+                        neighborhood: 'São Pedro - União da Vitória'
+                    },
+                    {
+                        id: 'lt_3',
+                        name: 'Dona Roseli',
+                        phone: '42999778899',
+                        accepts: 'Cães',
+                        status: 'Disponível',
+                        neighborhood: 'Cidade Nova - Porto União'
+                    }
+                ],
+                adoptions: [
+                    {
+                        id: 'ado_1',
+                        personName: 'Mariana Souza',
+                        phone: '42999223344',
+                        animalId: 'ani_1',
+                        stage: 'Entrevista',
+                        adoptedDate: '',
+                        notes: 'Mora em casa com muro alto e já teve cães antes.'
+                    },
+                    {
+                        id: 'ado_2',
+                        personName: 'Lucas Henrique',
+                        phone: '42998334455',
+                        animalId: 'ani_3',
+                        stage: 'Aprovado',
+                        adoptedDate: '',
+                        notes: 'Apartamento 100% telado. Combinando entrega no fim de semana.'
+                    },
+                    {
+                        id: 'ado_3',
+                        personName: 'Camila Oliveira',
+                        phone: '42999556677',
+                        animalId: 'ani_4',
+                        stage: 'Adotado',
+                        adoptedDate: getDateOffset(-8),
+                        notes: 'Adoção concluída com termo assinado!'
+                    }
+                ],
+                stock: [
+                    { id: 'stk_1', name: 'Ração Cão Adulto', status: 'acabando' },
+                    { id: 'stk_2', name: 'Ração Filhote', status: 'atencao' },
+                    { id: 'stk_3', name: 'Ração Gato', status: 'tranquilo' },
+                    { id: 'stk_4', name: 'Areia Higiênica', status: 'acabando' },
+                    { id: 'stk_5', name: 'Tapete Higiênico', status: 'atencao' },
+                    { id: 'stk_6', name: 'Antipulgas / Carrapaticida', status: 'tranquilo' }
+                ],
+                collectionPoints: [
+                    {
+                        id: 'cp_1',
+                        name: 'Medusa Joalheria',
+                        address: 'R. Sete de Setembro, 87 - Centro, Porto União',
+                        lastPickup: getDateOffset(-6)
+                    },
+                    {
+                        id: 'cp_2',
+                        name: 'Cadóre Mercado Pet',
+                        address: 'Av. Getúlio Vargas, 877 - Cidade Nova, Porto União',
+                        lastPickup: getDateOffset(-2)
+                    },
+                    {
+                        id: 'cp_3',
+                        name: 'Campus UNESPAR',
+                        address: 'União da Vitória - PR',
+                        lastPickup: getDateOffset(-9)
+                    }
+                ]
+            };
+        }
+
+        // ==================== ESTADO GLOBAL ====================
+        let appData = loadData();
+        let currentTab = 'financas';
+        let financeFilter = 'todos';
+        let financeMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
+        let animalFilter = 'todos';
+        let showCompletedTasks = false;
+        let currentLtsSubtab = 'lt';
+        let expensesChartInstance = null;
+        let pendingDeleteAction = null;
+
+        // Valida e normaliza todas as listas ao carregar do localStorage
+        function loadData() {
+            const seed = getInitialSeedData();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        return {
+                            animals: Array.isArray(parsed.animals) ? parsed.animals : seed.animals,
+                            finances: Array.isArray(parsed.finances) ? parsed.finances : seed.finances,
+                            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : seed.tasks,
+                            lts: Array.isArray(parsed.lts) ? parsed.lts : seed.lts,
+                            adoptions: Array.isArray(parsed.adoptions) ? parsed.adoptions : seed.adoptions,
+                            stock: Array.isArray(parsed.stock) ? parsed.stock : seed.stock,
+                            collectionPoints: Array.isArray(parsed.collectionPoints) ? parsed.collectionPoints : seed.collectionPoints
+                        };
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar localStorage:', err);
+            }
+            saveData(seed);
+            return seed;
+        }
+
+        function saveData(dataObj = appData) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+            } catch (err) {
+                console.error('Erro ao salvar localStorage:', err);
+                showToast('Aviso: Não foi possível salvar no navegador (limite de espaço atingido).', 'error');
+            }
+        }
+
+        // ==================== NOTIFICAÇÕES TOAST ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                info: 'bg-brand-700 text-white border-brand-800',
+                warning: 'bg-amber-600 text-white border-amber-700',
+                error: 'bg-red-600 text-white border-red-700'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                info: 'info',
+                warning: 'alert-triangle',
+                error: 'x-circle'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up ${styles[type] || styles.success}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'check-circle-2'}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1 leading-snug">${escapeHTML(message)}</span>
+            `;
+            container.appendChild(toast);
+            refreshIcons({ nodes: [toast] });
+
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        }
+
+        // ==================== CONTROLE DE MODAIS ====================
+        function openModal(title, bodyHTML) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHTML;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            refreshIcons();
+        }
+
+        function closeModal() {
+            pendingDeleteAction = null;
+            document.getElementById('modal-backdrop').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Modal reutilizável de confirmação de exclusão (protege contra toques acidentais)
+        function openConfirmDeleteModal({ title, message, details = '', confirmLabel = 'Sim, excluir', onConfirm }) {
+            openModal(title, `
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm flex items-start gap-3">
+                        <i data-lucide="trash-2" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1">
+                            <p class="font-bold leading-snug">${escapeHTML(message)}</p>
+                            ${details ? `<p class="text-xs text-red-700/90 leading-relaxed">${escapeHTML(details)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="button" onclick="executePendingDelete()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>${escapeHTML(confirmLabel)}</span>
+                        </button>
+                    </div>
+                </div>
+            `);
+            pendingDeleteAction = onConfirm;
+        }
+
+        function executePendingDelete() {
+            const action = pendingDeleteAction;
+            closeModal();
+            if (typeof action === 'function') {
+                action();
+            }
+        }
+
+        // Modal de confirmação para resetar dados (sem usar confirm())
+        function openResetModal() {
+            openModal('Resetar Dados de Exemplo', `
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-3">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <p>Isso restaurará todos os dados iniciais de demonstração da ONG <strong>Focinhos Indefesos</strong>. Qualquer alteração feita localmente será substituída.</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button onclick="confirmResetData()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Sim, restaurar exemplo</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmResetData() {
+            appData = getInitialSeedData();
+            saveData();
+            closeModal();
+            renderAll();
+            showToast('Dados de exemplo restaurados com sucesso!', 'info');
+        }
+
+        // ==================== NAVEGAÇÃO ENTRE ABAS ====================
+        function switchTab(tabId, { shouldRender = true, shouldScroll = true } = {}) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-section').forEach(sec => {
+                sec.classList.toggle('hidden', sec.id !== `tab-${tabId}`);
+            });
+
+            // Atualiza botões desktop
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                const active = btn.dataset.tab === tabId;
+                btn.className = `nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 relative ${
+                    active ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`;
+            });
+
+            // Atualiza botões mobile
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const active = btn.dataset.tab === tabId;
+                btn.classList.toggle('text-brand-700', active);
+                btn.classList.toggle('text-slate-400', !active);
+            });
+
+            if (shouldRender) {
+                if (tabId === 'financas') renderFinances();
+                if (tabId === 'animais') renderAnimals();
+                if (tabId === 'agenda') renderAgenda();
+                if (tabId === 'lts') renderLtsAndAdoption();
+                if (tabId === 'estoque') renderStockAndPoints();
+            }
+
+            if (shouldScroll) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Atualiza contadores nos ícones da barra de navegação
+        function updateGlobalBadges() {
+            const today = getDateOffset(0);
+            const urgentTasks = appData.tasks.filter(t => !t.completed && t.date <= today).length;
+            const criticalStock = appData.stock.filter(s => s.status === 'acabando').length;
+
+            ['badge-agenda-desktop', 'badge-agenda-mobile'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (urgentTasks > 0) {
+                    el.textContent = urgentTasks;
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            ['badge-estoque-desktop', 'badge-estoque-mobile'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.toggle('hidden', criticalStock === 0);
+            });
+        }
+
+        // ====================================================================
+        // ABA 1: FINANÇAS
+        // ====================================================================
+        function setFinanceMonth(month) {
+            if (!/^\\d{4}-\\d{2}$/.test(month || '')) return;
+            financeMonth = month;
+            renderFinances();
+        }
+
+        function changeFinanceMonth(offset) {
+            const [year, month] = financeMonth.split('-').map(Number);
+            const date = new Date(year, month - 1 + offset, 1);
+            financeMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            renderFinances();
+        }
+
+        function goToCurrentFinanceMonth() {
+            const now = new Date();
+            financeMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            renderFinances();
+        }
+
+        function setFinanceFilter(filter) {
+            financeFilter = filter;
+            renderFinances();
+        }
+
+        function renderFinances() {
+            const [selectedYear, selectedMonth] = financeMonth.split('-').map(Number);
+            const selectedMonthDate = new Date(selectedYear, selectedMonth - 1, 1);
+            const monthLabel = selectedMonthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            const monthPicker = document.getElementById('finance-month-picker');
+            const monthLabelEl = document.getElementById('finance-month-label');
+            if (monthPicker) monthPicker.value = financeMonth;
+            if (monthLabelEl) monthLabelEl.textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+
+            let totalEntradasQuitadas = 0;
+            let totalSaidasQuitadas = 0;
+            let entradasMesQuitadas = 0;
+            let saidasMes = 0;
+            let totalSaidasEmAberto = 0;
+            let totalEntradasEmAberto = 0;
+
+            appData.finances.forEach(item => {
+                const val = Number(item.amount) || 0;
+                const isSelectedMonth = (item.date || '').startsWith(financeMonth);
+
+                if (item.type === 'entrada') {
+                    if (item.status === 'Quitado') {
+                        totalEntradasQuitadas += val;
+                        if (isSelectedMonth) entradasMesQuitadas += val;
+                    } else if (item.status === 'Em Aberto') {
+                        totalEntradasEmAberto += val;
+                    }
+                } else {
+                    if (item.status === 'Quitado') totalSaidasQuitadas += val;
+                    if (isSelectedMonth) saidasMes += val;
+                    if (item.status === 'Em Aberto') totalSaidasEmAberto += val;
+                }
+            });
+
+            const saldoAtual = totalEntradasQuitadas - totalSaidasQuitadas;
+            const abertoSubtitle = totalEntradasEmAberto > 0
+                ? `A pagar (+${formatCurrency(totalEntradasEmAberto)} a receber)`
+                : 'Contas a pagar';
+
+            // Cards de Resumo
+            const summaryHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500">Saldo Atual</span>
+                        <span class="p-1.5 rounded-lg bg-brand-50 text-brand-700"><i data-lucide="landmark" class="w-4 h-4"></i></span>
+                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold ${saldoAtual >= 0 ? 'text-slate-900' : 'text-red-600'}">${formatCurrency(saldoAtual)}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Considerando quitados</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500">Entradas do Mês</span>
+                        <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold text-emerald-600">${formatCurrency(entradasMesQuitadas)}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Recebidas no mês</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-500">Saídas do Mês</span>
+                        <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold text-rose-600">${formatCurrency(saidasMes)}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Custos registrados</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border ${totalSaidasEmAberto > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200/80'} p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-amber-800">Em Aberto</span>
+                        <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700"><i data-lucide="clock" class="w-4 h-4"></i></span>
+                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold text-amber-700">${formatCurrency(totalSaidasEmAberto)}</p>
+                    <p class="text-[11px] text-amber-700/80 mt-0.5 truncate" title="${escapeHTML(abertoSubtitle)}">${escapeHTML(abertoSubtitle)}</p>
+                </div>
+            `;
+            document.getElementById('finance-summary-cards').innerHTML = summaryHTML;
+
+            // Atualiza botões de filtro
+            document.querySelectorAll('.fin-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === financeFilter;
+                btn.className = `fin-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                    active ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`;
+            });
+
+            // Filtra e ordena lançamentos
+            const filtered = appData.finances
+                .filter(item => (item.date || '').startsWith(financeMonth))
+                .filter(item => {
+                    if (financeFilter === 'entrada') return item.type === 'entrada';
+                    if (financeFilter === 'saida') return item.type === 'saida';
+                    if (financeFilter === 'aberto') return item.status === 'Em Aberto';
+                    if (financeFilter === 'quitado') return item.status === 'Quitado';
+                    return true;
+                })
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            const listEl = document.getElementById('finance-list');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-sm">
+                        Nenhum lançamento encontrado neste mês e filtro.
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = filtered.map(item => {
+                    const isEntrada = item.type === 'entrada';
+                    const isAberto = item.status === 'Em Aberto';
+                    const animal = appData.animals.find(a => a.id === item.animalId);
+
+                    return `
+                        <div class="p-3.5 rounded-xl border ${isAberto ? 'border-amber-200 bg-amber-50/30' : 'border-slate-100 bg-slate-50/50'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300/80 transition-colors">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isEntrada ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+                                    <i data-lucide="${isEntrada ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-slate-900 text-sm truncate">${escapeHTML(item.description)}</p>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500">
+                                        <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-medium">${escapeHTML(item.category)}</span>
+                                        <span>• ${formatDateBR(item.date)}</span>
+                                        ${animal ? `<span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 font-medium">🐾 ${escapeHTML(animal.name)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0 shrink-0">
+                                <div class="text-left sm:text-right">
+                                    <p class="font-bold text-sm ${isEntrada ? 'text-emerald-600' : 'text-slate-900'}">
+                                        ${isEntrada ? '+' : '-'} ${formatCurrency(item.amount)}
+                                    </p>
+                                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${isAberto ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                                        ${escapeHTML(item.status)}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${isAberto ? `
+                                        <button onclick="markFinanceAsPaid('${item.id}')" class="px-3 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all">
+                                            <i data-lucide="check" class="w-3.5 h-3.5"></i> ${isEntrada ? 'Receber' : 'Quitar'}
+                                        </button>
+                                    ` : ''}
+                                    <button onclick="confirmDeleteFinance('${item.id}')" title="Excluir lançamento" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderExpensesChart();
+            refreshIcons();
+        }
+
+        function renderExpensesChart() {
+            const categories = ['Clínica Veterinária', 'Ração', 'Medicamentos', 'Castrações', 'Outros'];
+            const colors = ['#0F766E', '#F59E0B', '#EF4444', '#6366F1', '#64748B'];
+            const totals = categories.map(cat => {
+                return appData.finances
+                    .filter(f => f.type === 'saida' && f.category === cat && (f.date || '').startsWith(financeMonth))
+                    .reduce((acc, f) => acc + (Number(f.amount) || 0), 0);
+            });
+
+            const grandTotal = totals.reduce((a, b) => a + b, 0);
+            const canvas = document.getElementById('expensesChart');
+            const emptyState = document.getElementById('chart-empty-state');
+            const legendEl = document.getElementById('chart-legend');
+
+            if (expensesChartInstance) {
+                expensesChartInstance.destroy();
+                expensesChartInstance = null;
+            }
+
+            if (grandTotal === 0) {
+                canvas.classList.add('hidden');
+                emptyState.textContent = 'Não há saídas registradas neste mês.';
+                emptyState.classList.remove('hidden');
+                legendEl.innerHTML = '';
+                return;
+            }
+
+            // Sempre renderiza a legenda percentual, mesmo que Chart.js esteja offline
+            legendEl.innerHTML = categories.map((cat, idx) => {
+                const val = totals[idx];
+                const pct = grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[idx]}"></span>
+                            <span class="text-slate-600 truncate">${cat}</span>
+                        </div>
+                        <span class="font-bold text-slate-800 shrink-0">${pct}%</span>
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof window.Chart !== 'function') {
+                canvas.classList.add('hidden');
+                emptyState.textContent = 'Gráfico visual indisponível offline. Veja o resumo por categoria abaixo.';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            expensesChartInstance = new window.Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: totals,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.label}: ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function markFinanceAsPaid(id) {
+            const item = appData.finances.find(f => f.id === id);
+            if (!item) return;
+            item.status = 'Quitado';
+            saveData();
+            renderFinances();
+            showToast(item.type === 'entrada' ? 'Entrada marcada como recebida!' : 'Conta marcada como quitada!');
+        }
+
+        function confirmDeleteFinance(id) {
+            const item = appData.finances.find(f => f.id === id);
+            if (!item) return;
+            openConfirmDeleteModal({
+                title: 'Excluir Lançamento',
+                message: `Deseja apagar "${item.description}" (${formatCurrency(item.amount)})?`,
+                details: 'Essa ação removerá o lançamento permanentemente e atualizará o saldo financeiro.',
+                onConfirm: () => {
+                    appData.finances = appData.finances.filter(f => f.id !== id);
+                    saveData();
+                    renderFinances();
+                    showToast('Lançamento removido.', 'info');
+                }
+            });
+        }
+
+        function openFinanceModal() {
+            const animalOptions = appData.animals
+                .map(a => `<option value="${a.id}">${escapeHTML(a.name)} (${escapeHTML(a.species)})</option>`)
+                .join('');
+
+            openModal('Novo Lançamento Financeiro', `
+                <form onsubmit="handleAddFinance(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="type" value="saida" checked class="peer sr-only" onchange="updateFinanceCategoryOptions(this.value)">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 text-center font-semibold text-sm text-slate-700 peer-checked:text-rose-700 transition-all">
+                                Saída (Gasto)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="type" value="entrada" class="peer sr-only" onchange="updateFinanceCategoryOptions(this.value)">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center font-semibold text-sm text-slate-700 peer-checked:text-emerald-700 transition-all">
+                                Entrada (Doação)
+                            </div>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Descrição *</label>
+                        <input type="text" name="description" required placeholder="Ex: Compra de ração, Consulta clínica..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$) *</label>
+                            <input type="number" step="0.01" min="0.01" name="amount" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Data *</label>
+                            <input type="date" name="date" required value="${getDateOffset(0)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Categoria *</label>
+                            <select name="category" id="finance-category-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                                <option value="Clínica Veterinária">Clínica Veterinária</option>
+                                <option value="Ração">Ração</option>
+                                <option value="Medicamentos">Medicamentos</option>
+                                <option value="Castrações">Castrações</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Status *</label>
+                            <select name="status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                                <option value="Quitado">Quitado</option>
+                                <option value="Em Aberto">Em Aberto</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Animal vinculado (opcional)</label>
+                        <select name="animalId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                            <option value="">— Nenhum animal específico —</option>
+                            ${animalOptions}
+                        </select>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Salvar Lançamento</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function updateFinanceCategoryOptions(type) {
+            const select = document.getElementById('finance-category-select');
+            if (!select) return;
+            if (type === 'entrada') {
+                select.innerHTML = `
+                    <option value="Doações">Doações (Pix / Dinheiro)</option>
+                    <option value="Eventos / Rifas">Eventos / Rifas</option>
+                    <option value="Apadrinhamento">Apadrinhamento</option>
+                    <option value="Outros">Outros</option>
+                `;
+            } else {
+                select.innerHTML = `
+                    <option value="Clínica Veterinária">Clínica Veterinária</option>
+                    <option value="Ração">Ração</option>
+                    <option value="Medicamentos">Medicamentos</option>
+                    <option value="Castrações">Castrações</option>
+                    <option value="Outros">Outros</option>
+                `;
+            }
+        }
+
+        function handleAddFinance(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const newEntry = {
+                id: generateId('fin'),
+                type: fd.get('type'),
+                description: fd.get('description').trim(),
+                amount: parseFloat(fd.get('amount')),
+                category: fd.get('category'),
+                date: fd.get('date'),
+                status: fd.get('status'),
+                animalId: fd.get('animalId') || ''
+            };
+            appData.finances.unshift(newEntry);
+            saveData();
+            closeModal();
+            renderFinances();
+            showToast('Lançamento registrado com sucesso!');
+        }
+
+        function exportFinancialCSV() {
+            const headers = ['Data', 'Tipo', 'Descricao', 'Categoria', 'Valor_BRL', 'Status', 'Animal'];
+            const rows = appData.finances.map(f => {
+                const animal = appData.animals.find(a => a.id === f.animalId);
+                return [
+                    formatDateBR(f.date),
+                    f.type === 'entrada' ? 'Entrada' : 'Saida',
+                    `"${(f.description || '').replace(/"/g, '""')}"`,
+                    `"${(f.category || '').replace(/"/g, '""')}"`,
+                    Number(f.amount || 0).toFixed(2).replace('.', ','),
+                    f.status,
+                    `"${animal ? animal.name : ''}"`
+                ].join(';');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `prestacao_contas_focinhos_${getDateOffset(0)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Prestação de contas (CSV) exportada!');
+        }
+
+        // ====================================================================
+        // ABA 2: ANIMAIS
+        // ====================================================================
+        function setAnimalFilter(filter) {
+            animalFilter = filter;
+            renderAnimals();
+        }
+
+        function getAnimalStatusBadge(status) {
+            const map = {
+                'Disponível': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                'Em Tratamento': 'bg-red-100 text-red-800 border-red-200',
+                'Lar Temporário': 'bg-amber-100 text-amber-800 border-amber-200',
+                'Adotado': 'bg-indigo-100 text-indigo-800 border-indigo-200'
+            };
+            return map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+
+        function renderAnimalAvatar(animal, sizeClass = 'w-16 h-16') {
+            if (animal.photoUrl) {
+                const safeInitial = ((animal.name || 'P').replace(/[^a-zA-Z0-9]/g, '').charAt(0) || 'P').toUpperCase();
+                return `
+                    <img src="${escapeHTML(animal.photoUrl)}" alt="${escapeHTML(animal.name)}"
+                        onerror="this.onerror=null;this.src='https://placehold.co/160x160/0F766E/FFFFFF?text=${safeInitial}'"
+                        class="${sizeClass} rounded-2xl object-cover shrink-0 border border-slate-200 shadow-sm">
+                `;
+            }
+            const gradient = animal.avatarColor || 'from-teal-500 to-emerald-600';
+            const emoji = animal.species === 'Gato' ? '🐱' : '🐶';
+            return `
+                <div class="${sizeClass} rounded-2xl bg-gradient-to-br ${gradient} text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                    <span class="text-2xl leading-none">${emoji}</span>
+                </div>
+            `;
+        }
+
+        function renderAnimals() {
+            const query = (document.getElementById('animal-search')?.value || '').trim().toLowerCase();
+
+            document.querySelectorAll('.ani-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === animalFilter;
+                btn.className = `ani-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                    active ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`;
+            });
+
+            const filtered = appData.animals.filter(a => {
+                const matchesStatus = animalFilter === 'todos' || a.status === animalFilter;
+                const matchesQuery = !query ||
+                    a.name.toLowerCase().includes(query) ||
+                    a.species.toLowerCase().includes(query) ||
+                    (a.sex || '').toLowerCase().includes(query) ||
+                    (a.location || '').toLowerCase().includes(query);
+                return matchesStatus && matchesQuery;
+            });
+
+            const grid = document.getElementById('animals-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">
+                        Nenhum animal encontrado com os filtros atuais.
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(a => `
+                <div onclick="openAnimalDetailModal('${a.id}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3.5">
+                        ${renderAnimalAvatar(a, 'w-16 h-16')}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-slate-900 text-base truncate">${escapeHTML(a.name)}</h3>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${getAnimalStatusBadge(a.status)}">
+                                    ${escapeHTML(a.status)}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                ${escapeHTML(a.species)}${a.sex ? ` • ${escapeHTML(a.sex)}` : ''}${a.size ? ` • ${escapeHTML(a.size)}` : ''}${a.age ? ` • ${escapeHTML(a.age)}` : ''}
+                            </p>
+                            <p class="text-xs text-slate-600 mt-1.5 flex items-center gap-1 truncate">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-600 shrink-0"></i>
+                                <span class="truncate">${escapeHTML(a.location || 'Local não informado')}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${a.vaccinated ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+                                ${a.vaccinated ? '✓ Vacinado' : '○ Vacina pend.'}
+                            </span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${a.neutered ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+                                ${a.neutered ? '✓ Castrado' : '○ Não castrado'}
+                            </span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${a.dewormed ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+                                ${a.dewormed ? '✓ Vermifugado' : '○ Vermífugo'}
+                            </span>
+                        </div>
+                        <button onclick="event.stopPropagation(); confirmDeleteAnimal('${a.id}')" title="Excluir cadastro do animal" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            refreshIcons();
+        }
+
+        function openAnimalDetailModal(animalId) {
+            const a = appData.animals.find(item => item.id === animalId);
+            if (!a) return;
+
+            const animalTasks = appData.tasks.filter(t => t.animalId === animalId);
+            const tasksHTML = animalTasks.length === 0
+                ? `<p class="text-xs text-slate-400 italic">Nenhuma tarefa registrada para este animal.</p>`
+                : animalTasks.map(t => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                        <div class="min-w-0">
+                            <span class="font-bold text-slate-800">${escapeHTML(t.type)}:</span>
+                            <span class="text-slate-600">${escapeHTML(t.description)}</span>
+                        </div>
+                        <span class="shrink-0 font-semibold ${t.completed ? 'text-emerald-600' : 'text-amber-700'}">
+                            ${t.completed ? '✓ Feito' : `${formatDateBR(t.date)}${t.time ? ` às ${escapeHTML(t.time)}` : ''}`}
+                        </span>
+                    </div>
+                `).join('');
+
+            const statuses = ['Disponível', 'Em Tratamento', 'Lar Temporário', 'Adotado'];
+
+            openModal(`Ficha de ${a.name}`, `
+                <div class="space-y-4">
+                    <div class="flex items-center gap-4">
+                        ${renderAnimalAvatar(a, 'w-20 h-20')}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="text-xl font-bold text-slate-900">${escapeHTML(a.name)}</h4>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${getAnimalStatusBadge(a.status)}">${escapeHTML(a.status)}</span>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-0.5">${escapeHTML(a.species)}${a.sex ? ` • ${escapeHTML(a.sex)}` : ''} • ${escapeHTML(a.size || 'Porte n/i')} • ${escapeHTML(a.age || 'Idade n/i')}</p>
+                            <p class="text-xs text-slate-600 mt-1 flex items-center gap-1">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-600"></i> ${escapeHTML(a.location || 'Local não informado')}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Troca rápida de status -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
+                        <p class="text-xs font-bold text-slate-700">Troca rápida de status:</p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            ${statuses.map(st => `
+                                <button onclick="quickUpdateAnimalStatus('${a.id}', '${st}')" class="px-3 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                                    a.status === st ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }">${st}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Saúde rápida -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="toggleAnimalHealth('${a.id}', 'vaccinated')" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all ${a.vaccinated ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">
+                            ${a.vaccinated ? '✓ Vacinado' : '○ Vacinar'}
+                        </button>
+                        <button onclick="toggleAnimalHealth('${a.id}', 'neutered')" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all ${a.neutered ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">
+                            ${a.neutered ? '✓ Castrado' : '○ Castrar'}
+                        </button>
+                        <button onclick="toggleAnimalHealth('${a.id}', 'dewormed')" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all ${a.dewormed ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">
+                            ${a.dewormed ? '✓ Vermifug.' : '○ Vermífugo'}
+                        </button>
+                    </div>
+
+                    <!-- Observações médicas -->
+                    <div>
+                        <h5 class="text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Observações & Histórico</h5>
+                        <p class="text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100 leading-relaxed">
+                            ${escapeHTML(a.notes || 'Sem observações cadastradas.')}
+                        </p>
+                    </div>
+
+                    <!-- Tarefas vinculadas -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <h5 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Agenda Vinculada</h5>
+                            <button onclick="closeModal(); openTaskModal('${a.id}')" class="text-xs font-semibold text-brand-700 hover:underline">+ Agendar cuidado</button>
+                        </div>
+                        <div class="space-y-1.5">${tasksHTML}</div>
+                    </div>
+
+                    <!-- Ação de exclusão do animal -->
+                    <div class="pt-3 border-t border-slate-100 flex justify-end">
+                        <button type="button" onclick="confirmDeleteAnimal('${a.id}')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Excluir Cadastro do Animal</span>
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmDeleteAnimal(animalId) {
+            const animal = appData.animals.find(item => item.id === animalId);
+            if (!animal) return;
+
+            const linkedTasks = appData.tasks.filter(t => t.animalId === animalId).length;
+            const linkedAdoptions = appData.adoptions.filter(ad => ad.animalId === animalId).length;
+
+            let details = 'O cadastro será removido permanentemente. Lançamentos financeiros vinculados serão preservados para não alterar o caixa.';
+            if (linkedTasks > 0 || linkedAdoptions > 0) {
+                details = `Também serão removidos ${linkedTasks} cuidado(s) na agenda e ${linkedAdoptions} registro(s) na fila de adoção vinculados a este animal. Lançamentos financeiros serão preservados.`;
+            }
+
+            openConfirmDeleteModal({
+                title: 'Excluir Animal',
+                message: `Tem certeza que deseja excluir o cadastro de "${animal.name}"?`,
+                details,
+                confirmLabel: 'Excluir Animal',
+                onConfirm: () => {
+                    appData.animals = appData.animals.filter(a => a.id !== animalId);
+                    appData.tasks = appData.tasks.filter(t => t.animalId !== animalId);
+                    appData.adoptions = appData.adoptions.filter(ad => ad.animalId !== animalId);
+                    appData.finances.forEach(f => {
+                        if (f.animalId === animalId) f.animalId = '';
+                    });
+                    saveData();
+                    renderAll();
+                    showToast(`Cadastro de ${animal.name} excluído.`, 'info');
+                }
+            });
+        }
+
+        function quickUpdateAnimalStatus(animalId, newStatus) {
+            const a = appData.animals.find(item => item.id === animalId);
+            if (!a) return;
+            a.status = newStatus;
+            saveData();
+            renderAnimals();
+            openAnimalDetailModal(animalId);
+            showToast(`Status de ${a.name} alterado para "${newStatus}".`);
+        }
+
+        function toggleAnimalHealth(animalId, field) {
+            const a = appData.animals.find(item => item.id === animalId);
+            if (!a) return;
+            a[field] = !a[field];
+            saveData();
+            renderAnimals();
+            openAnimalDetailModal(animalId);
+            showToast(`Ficha de saúde de ${a.name} atualizada.`);
+        }
+
+        let pendingUploadedPhoto = '';
+
+        function openAnimalFormModal() {
+            pendingUploadedPhoto = '';
+            const ltOptions = appData.lts
+                .map(lt => `<option value="${lt.id}">LT ${escapeHTML(lt.name)} (${escapeHTML(lt.status)})</option>`)
+                .join('');
+
+            openModal('Cadastrar Animal Resgatado', `
+                <form onsubmit="handleAddAnimal(event)" class="space-y-4">
+                    <p class="text-xs text-slate-500 bg-brand-50 border border-brand-100 rounded-xl p-2.5">
+                        Apenas <strong>Nome, Espécie, Sexo e Status</strong> são obrigatórios para agilizar o cadastro na hora do resgate.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Animal *</label>
+                            <input type="text" name="name" required placeholder="Ex: Caramelo, Mel..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Espécie *</label>
+                            <select name="species" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="Cão">🐶 Cão</option>
+                                <option value="Gato">🐱 Gato</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Sexo *</label>
+                            <select name="sex" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="">Selecione...</option>
+                                <option value="Fêmea">Fêmea</option>
+                                <option value="Macho">Macho</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Status *</label>
+                            <select name="status" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="Em Tratamento">Em Tratamento</option>
+                                <option value="Disponível">Disponível para Adoção</option>
+                                <option value="Lar Temporário">Lar Temporário</option>
+                                <option value="Adotado">Adotado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Porte (opcional)</label>
+                            <select name="size" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="">Não informado</option>
+                                <option value="Porte Pequeno">Porte Pequeno</option>
+                                <option value="Porte Médio">Porte Médio</option>
+                                <option value="Porte Grande">Porte Grande</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Idade aprox. (opcional)</label>
+                            <input type="text" name="age" placeholder="Ex: 5 meses, 2 anos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Lar Temporário / Local (opcional)</label>
+                        <select name="ltId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="">— Abrigo / Clínica / Outro —</option>
+                            ${ltOptions}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Foto (Upload otimizado ou URL opcional)</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="file" accept="image/*" onchange="handlePhotoFileSelect(event)" class="text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                            <input type="url" name="photoUrl" placeholder="Ou cole URL da foto..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="vaccinated" class="w-4 h-4 rounded accent-brand-700"> Vacinado
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="neutered" class="w-4 h-4 rounded accent-brand-700"> Castrado
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="dewormed" class="w-4 h-4 rounded accent-brand-700"> Vermifugado
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Observações médicas / resgate (opcional)</label>
+                        <textarea name="notes" rows="2" placeholder="Onde foi encontrado, temperamento, medicações..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Salvar Animal</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        // Redimensiona e comprime fotos antes de salvar no localStorage (evita estourar limite de ~5 MB)
+        function handlePhotoFileSelect(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const maxSide = 400;
+                        let { width, height } = img;
+                        if (width > maxSide || height > maxSide) {
+                            if (width > height) {
+                                height = Math.round((height * maxSide) / width);
+                                width = maxSide;
+                            } else {
+                                width = Math.round((width * maxSide) / height);
+                                height = maxSide;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        pendingUploadedPhoto = canvas.toDataURL('image/jpeg', 0.78);
+                        showToast('Foto otimizada e pronta para salvar!', 'info');
+                    } catch (err) {
+                        console.error('Erro ao comprimir foto:', err);
+                        showToast('Não foi possível processar esta imagem.', 'error');
+                    }
+                };
+                img.onerror = () => {
+                    showToast('Arquivo de imagem inválido.', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleAddAnimal(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const ltId = fd.get('ltId') || '';
+            const selectedLt = appData.lts.find(l => l.id === ltId);
+            const gradients = [
+                'from-amber-400 to-orange-500',
+                'from-teal-500 to-emerald-600',
+                'from-indigo-400 to-purple-500',
+                'from-rose-400 to-pink-500',
+                'from-sky-400 to-blue-500'
+            ];
+
+            const newAnimal = {
+                id: generateId('ani'),
+                name: fd.get('name').trim(),
+                species: fd.get('species'),
+                sex: fd.get('sex') || '',
+                status: fd.get('status'),
+                size: fd.get('size') || '',
+                age: fd.get('age').trim() || '',
+                vaccinated: fd.get('vaccinated') === 'on',
+                neutered: fd.get('neutered') === 'on',
+                dewormed: fd.get('dewormed') === 'on',
+                ltId: ltId,
+                location: selectedLt ? `LT ${selectedLt.name.split(' ')[0]}` : 'Abrigo / Clínica',
+                notes: fd.get('notes').trim(),
+                photoUrl: pendingUploadedPhoto || fd.get('photoUrl').trim(),
+                avatarColor: gradients[Math.floor(Math.random() * gradients.length)]
+            };
+
+            appData.animals.unshift(newAnimal);
+            saveData();
+            closeModal();
+            renderAnimals();
+            showToast(`${newAnimal.name} cadastrado com sucesso!`);
+        }
+
+        // ====================================================================
+        // ABA 3: AGENDA DE CUIDADOS ("PARA HOJE")
+        // ====================================================================
+        function toggleShowCompletedTasks() {
+            showCompletedTasks = !showCompletedTasks;
+            renderAgenda();
+        }
+
+        function getTaskTypeStyle(type) {
+            const map = {
+                'Medicação': 'bg-rose-100 text-rose-700',
+                'Vacina': 'bg-sky-100 text-sky-700',
+                'Vermífugo': 'bg-amber-100 text-amber-800',
+                'Retorno Veterinário': 'bg-purple-100 text-purple-700',
+                'Pós-Adoção': 'bg-emerald-100 text-emerald-800'
+            };
+            return map[type] || 'bg-slate-100 text-slate-700';
+        }
+
+        function renderAgenda() {
+            const today = getDateOffset(0);
+            // Ordena por data e, no mesmo dia, por horário (tarefas sem hora ficam por último)
+            const sortByDateTimeAsc = (a, b) =>
+                (a.date || '').localeCompare(b.date || '') ||
+                (a.time || '99:99').localeCompare(b.time || '99:99');
+            const sortByDateTimeDesc = (a, b) =>
+                (b.date || '').localeCompare(a.date || '') ||
+                (b.time || '').localeCompare(a.time || '');
+
+            const pendingTodayOrLate = appData.tasks
+                .filter(t => !t.completed && t.date <= today)
+                .sort(sortByDateTimeAsc);
+
+            const upcoming = appData.tasks
+                .filter(t => !t.completed && t.date > today)
+                .sort(sortByDateTimeAsc);
+
+            const completed = appData.tasks
+                .filter(t => t.completed)
+                .sort(sortByDateTimeDesc);
+
+            document.getElementById('count-today-tasks').textContent = pendingTodayOrLate.length;
+            document.getElementById('count-upcoming-tasks').textContent = upcoming.length;
+            document.getElementById('count-completed-tasks').textContent = completed.length;
+
+            const toggleBtn = document.getElementById('btn-toggle-completed');
+            toggleBtn.innerHTML = showCompletedTasks
+                ? `<i data-lucide="eye-off" class="w-4 h-4 text-brand-700"></i><span>Ocultar Concluídas</span>`
+                : `<i data-lucide="check-circle-2" class="w-4 h-4 text-slate-500"></i><span>Ver Concluídas (${completed.length})</span>`;
+
+            document.getElementById('tasks-completed-wrapper').classList.toggle('hidden', !showCompletedTasks);
+
+            const renderTaskCard = (task) => {
+                const animal = appData.animals.find(a => a.id === task.animalId);
+                const isLate = !task.completed && task.date < today;
+                const isToday = !task.completed && task.date === today;
+                const timeSuffix = task.time ? ` às ${escapeHTML(task.time)}` : '';
+
+                return `
+                    <div class="bg-white rounded-2xl border ${isLate ? 'border-red-300 bg-red-50/30' : isToday ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200/80'} p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${getTaskTypeStyle(task.type)}">
+                                    ${escapeHTML(task.type)}
+                                </span>
+                                <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                                    🐾 ${animal ? escapeHTML(animal.name) : 'Geral'}
+                                </span>
+                                <span class="text-xs font-semibold ${isLate ? 'text-red-600' : isToday ? 'text-amber-700' : 'text-slate-500'}">
+                                    ${isLate ? `⚠ Atrasada (${formatDateBR(task.date)}${timeSuffix})` : isToday ? `📌 Hoje${timeSuffix}` : `${formatDateBR(task.date)}${timeSuffix}`}
+                                </span>
+                            </div>
+                            <p class="text-sm font-medium ${task.completed ? 'line-through text-slate-400' : 'text-slate-800'}">
+                                ${escapeHTML(task.description)}
+                            </p>
+                        </div>
+
+                        ${!task.completed ? `
+                            <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                                <button onclick="completeTask('${task.id}')" class="flex-1 sm:flex-none px-5 py-3 sm:py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    <span>Feito</span>
+                                </button>
+                                <button onclick="confirmDeleteTask('${task.id}')" title="Excluir tarefa" class="p-3 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors shrink-0">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="reopenTask('${task.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">
+                                    Desfazer
+                                </button>
+                                <button onclick="confirmDeleteTask('${task.id}')" title="Excluir tarefa" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                `;
+            };
+
+            document.getElementById('tasks-today-list').innerHTML = pendingTodayOrLate.length
+                ? pendingTodayOrLate.map(t => renderTaskCard(t)).join('')
+                : `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center text-emerald-800 text-sm font-medium">🎉 Tudo em dia para hoje! Nenhuma tarefa pendente ou atrasada.</div>`;
+
+            document.getElementById('tasks-upcoming-list').innerHTML = upcoming.length
+                ? upcoming.map(t => renderTaskCard(t)).join('')
+                : `<div class="bg-white border border-slate-200 rounded-2xl p-5 text-center text-slate-400 text-sm">Nenhum cuidado agendado para os próximos dias.</div>`;
+
+            document.getElementById('tasks-completed-list').innerHTML = completed.length
+                ? completed.map(t => renderTaskCard(t)).join('')
+                : `<div class="text-center text-slate-400 text-xs py-4">Nenhuma tarefa concluída ainda.</div>`;
+
+            updateGlobalBadges();
+            refreshIcons();
+        }
+
+        function completeTask(id) {
+            const t = appData.tasks.find(item => item.id === id);
+            if (!t) return;
+            t.completed = true;
+            saveData();
+            renderAgenda();
+            showToast('Tarefa concluída!');
+        }
+
+        function reopenTask(id) {
+            const t = appData.tasks.find(item => item.id === id);
+            if (!t) return;
+            t.completed = false;
+            saveData();
+            renderAgenda();
+            showToast('Tarefa reaberta na agenda.', 'info');
+        }
+
+        function confirmDeleteTask(id) {
+            const task = appData.tasks.find(t => t.id === id);
+            if (!task) return;
+            const animal = appData.animals.find(a => a.id === task.animalId);
+            const dateTimeInfo = `${formatDateBR(task.date)}${task.time ? ` às ${task.time}` : ''}`;
+            openConfirmDeleteModal({
+                title: 'Excluir Tarefa da Agenda',
+                message: `Deseja apagar "${task.type}: ${task.description}"?`,
+                details: animal ? `Animal vinculado: ${animal.name} • Data: ${dateTimeInfo}` : `Data agendada: ${dateTimeInfo}`,
+                onConfirm: () => {
+                    appData.tasks = appData.tasks.filter(t => t.id !== id);
+                    saveData();
+                    renderAgenda();
+                    showToast('Tarefa removida da agenda.', 'info');
+                }
+            });
+        }
+
+        function openTaskModal(preselectedAnimalId = '') {
+            const animalOptions = appData.animals
+                .map(a => `<option value="${a.id}" ${a.id === preselectedAnimalId ? 'selected' : ''}>${escapeHTML(a.name)} (${escapeHTML(a.species)})</option>`)
+                .join('');
+
+            openModal('Agendar Novo Cuidado', `
+                <form onsubmit="handleAddTask(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Animal (opcional)</label>
+                            <select name="animalId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="">— Geral (sem animal específico) —</option>
+                                ${animalOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Cuidado *</label>
+                            <select name="type" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="Medicação">Medicação</option>
+                                <option value="Vacina">Vacina</option>
+                                <option value="Vermífugo">Vermífugo</option>
+                                <option value="Retorno Veterinário">Retorno Veterinário</option>
+                                <option value="Pós-Adoção">Pós-Adoção</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Data *</label>
+                            <input type="date" name="date" required value="${getDateOffset(0)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Hora (opcional)</label>
+                            <input type="time" name="time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Descrição *</label>
+                        <input type="text" name="description" required placeholder="Ex: 2ª dose V10, Antibiótico 12/12h..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Agendar Tarefa</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            appData.tasks.unshift({
+                id: generateId('tsk'),
+                animalId: fd.get('animalId') || '',
+                type: fd.get('type'),
+                date: fd.get('date'),
+                time: fd.get('time') || '',
+                description: fd.get('description').trim(),
+                completed: false
+            });
+            saveData();
+            closeModal();
+            renderAgenda();
+            showToast('Cuidado agendado com sucesso!');
+        }
+
+        // ====================================================================
+        // ABA 4: LTs & FILA DE ADOÇÃO
+        // ====================================================================
+        function switchLtsSubtab(subtab) {
+            currentLtsSubtab = subtab;
+            renderLtsAndAdoption();
+        }
+
+        // Corrige DDI 55 sem confundir com DDD 55 (10 ou 11 dígitos)
+        function formatWhatsAppLink(phone, text = '') {
+            const digits = (phone || '').replace(/\D/g, '');
+            const full = (digits.length >= 12 && digits.startsWith('55')) ? digits : `55${digits}`;
+            const encoded = text ? `?text=${encodeURIComponent(text)}` : '';
+            return `https://wa.me/${full}${encoded}`;
+        }
+
+        function renderLtsAndAdoption() {
+            const isLt = currentLtsSubtab === 'lt';
+            const btnLt = document.getElementById('subtab-btn-lt');
+            const btnAdocao = document.getElementById('subtab-btn-adocao');
+
+            btnLt.className = `flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                isLt ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`;
+            btnAdocao.className = `flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                !isLt ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`;
+
+            document.getElementById('view-lt').classList.toggle('hidden', !isLt);
+            document.getElementById('view-adocao').classList.toggle('hidden', isLt);
+            document.getElementById('btn-add-lt').classList.toggle('hidden', !isLt);
+            document.getElementById('btn-add-adoption').classList.toggle('hidden', isLt);
+
+            // Renderiza LTs
+            const ltsGrid = document.getElementById('lts-grid');
+            if (appData.lts.length === 0) {
+                ltsGrid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Nenhum Lar Temporário cadastrado.</div>`;
+            } else {
+                ltsGrid.innerHTML = appData.lts.map(lt => {
+                    const isAvailable = lt.status === 'Disponível';
+                    const hostedAnimals = appData.animals.filter(a => a.ltId === lt.id && a.status !== 'Adotado');
+
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between gap-4">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <h3 class="font-bold text-slate-900 text-base truncate">${escapeHTML(lt.name)}</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(lt.neighborhood || 'Voluntário LT')}</p>
+                                    </div>
+                                    <button onclick="toggleLtStatus('${lt.id}')" title="Clique para alternar disponibilidade" class="px-3 py-1 rounded-full text-xs font-bold border transition-all shrink-0 ${
+                                        isAvailable ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200'
+                                    }">
+                                        ${isAvailable ? '🟢 Disponível' : '🟠 Lotado'}
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                                        Aceita: ${escapeHTML(lt.accepts)}
+                                    </span>
+                                </div>
+
+                                <div class="pt-2 border-t border-slate-100">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Animais hospedados (${hostedAnimals.length})</p>
+                                    ${hostedAnimals.length ? `
+                                        <div class="flex flex-wrap gap-1.5">
+                                            ${hostedAnimals.map(a => `
+                                                <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 text-xs font-semibold">
+                                                    🐾 ${escapeHTML(a.name)}
+                                                </span>
+                                            `).join('')}
+                                        </div>
+                                    ` : `<p class="text-xs text-slate-400 italic">Nenhum animal no momento.</p>`}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <a href="${formatWhatsAppLink(lt.phone, `Olá ${lt.name}, aqui é da ONG Focinhos Indefesos!`)}" target="_blank" rel="noopener noreferrer"
+                                   class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                    <span>Chamar no WhatsApp</span>
+                                </a>
+                                <button onclick="confirmDeleteLt('${lt.id}')" title="Excluir Lar Temporário" class="p-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors shrink-0">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Renderiza Fila de Adoção
+            const stages = ['Conversa Inicial', 'Entrevista', 'Aprovado', 'Adotado'];
+            const adoptionsList = document.getElementById('adoptions-list');
+
+            if (appData.adoptions.length === 0) {
+                adoptionsList.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Nenhum interessado na fila de adoção.</div>`;
+            } else {
+                adoptionsList.innerHTML = appData.adoptions.map(ad => {
+                    const animal = appData.animals.find(a => a.id === ad.animalId);
+                    const stageIdx = stages.indexOf(ad.stage);
+                    const nextStage = stageIdx >= 0 && stageIdx < stages.length - 1 ? stages[stageIdx + 1] : null;
+
+                    // Cálculo do Pós-Adoção (+15 dias)
+                    let postAdoptionBadge = '';
+                    if (ad.stage === 'Adotado' && ad.adoptedDate) {
+                        const d = new Date(ad.adoptedDate + 'T00:00:00');
+                        d.setDate(d.getDate() + 15);
+                        const postDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        postAdoptionBadge = `
+                            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2 text-xs text-indigo-900">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                                    <span><strong>Pós-Adoção (+15 dias):</strong> ${formatDateBR(postDate)}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">${escapeHTML(ad.personName)}</h3>
+                                    <p class="text-xs text-brand-700 font-semibold mt-0.5">
+                                        Interesse em: 🐾 ${animal ? escapeHTML(animal.name) : 'Animal removido'}
+                                    </p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+                                    ad.stage === 'Adotado' ? 'bg-indigo-100 text-indigo-800' :
+                                    ad.stage === 'Aprovado' ? 'bg-emerald-100 text-emerald-800' :
+                                    'bg-amber-100 text-amber-800'
+                                }">${escapeHTML(ad.stage)}</span>
+                            </div>
+
+                            <!-- Barra de progresso de etapas -->
+                            <div class="grid grid-cols-4 gap-1">
+                                ${stages.map((st, idx) => `
+                                    <div class="h-1.5 rounded-full ${idx <= stageIdx ? 'bg-brand-600' : 'bg-slate-200'}" title="${st}"></div>
+                                `).join('')}
+                            </div>
+
+                            ${ad.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${escapeHTML(ad.notes)}</p>` : ''}
+                            ${postAdoptionBadge}
+
+                            <div class="flex items-center gap-2 pt-1">
+                                <a href="${formatWhatsAppLink(ad.phone, `Olá ${ad.personName}! Sobre a adoção do(a) ${animal ? animal.name : 'pet'} na ONG Focinhos Indefesos...`)}" target="_blank" rel="noopener noreferrer"
+                                   class="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+                                </a>
+                                ${nextStage ? `
+                                    <button onclick="advanceAdoptionStage('${ad.id}')" class="flex-1 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all">
+                                        <span>Avançar: ${nextStage}</span>
+                                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                                <button onclick="confirmDeleteAdoption('${ad.id}')" title="Excluir interessado" class="p-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors shrink-0">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            refreshIcons();
+        }
+
+        function toggleLtStatus(id) {
+            const lt = appData.lts.find(l => l.id === id);
+            if (!lt) return;
+            lt.status = lt.status === 'Disponível' ? 'Lotado' : 'Disponível';
+            saveData();
+            renderLtsAndAdoption();
+            showToast(`LT ${lt.name.split(' ')[0]} marcado como "${lt.status}".`);
+        }
+
+        function confirmDeleteLt(id) {
+            const lt = appData.lts.find(l => l.id === id);
+            if (!lt) return;
+            openConfirmDeleteModal({
+                title: 'Excluir Lar Temporário',
+                message: `Deseja remover "${lt.name}" da lista de Lares Temporários?`,
+                details: 'Os animais eventualmente vinculados a este LT continuarão cadastrados normalmente na aba Animais.',
+                onConfirm: () => {
+                    appData.lts = appData.lts.filter(l => l.id !== id);
+                    appData.animals.forEach(a => {
+                        if (a.ltId === id) a.ltId = '';
+                    });
+                    saveData();
+                    renderAll();
+                    showToast('Lar Temporário removido.', 'info');
+                }
+            });
+        }
+
+        function confirmDeleteAdoption(id) {
+            const ad = appData.adoptions.find(item => item.id === id);
+            if (!ad) return;
+            openConfirmDeleteModal({
+                title: 'Excluir Interessado',
+                message: `Deseja remover "${ad.personName}" da fila de adoção?`,
+                details: 'O cadastro do animal não será apagado.',
+                onConfirm: () => {
+                    appData.adoptions = appData.adoptions.filter(item => item.id !== id);
+                    saveData();
+                    renderLtsAndAdoption();
+                    showToast('Registro removido da fila de adoção.', 'info');
+                }
+            });
+        }
+
+        function advanceAdoptionStage(id) {
+            const stages = ['Conversa Inicial', 'Entrevista', 'Aprovado', 'Adotado'];
+            const ad = appData.adoptions.find(item => item.id === id);
+            if (!ad) return;
+            const idx = stages.indexOf(ad.stage);
+            if (idx < stages.length - 1) {
+                ad.stage = stages[idx + 1];
+                if (ad.stage === 'Adotado') {
+                    ad.adoptedDate = getDateOffset(0);
+                    // Atualiza status do animal e agenda pós-adoção (+15 dias) automaticamente
+                    const animal = appData.animals.find(a => a.id === ad.animalId);
+                    if (animal) {
+                        animal.status = 'Adotado';
+                        animal.location = `Adotado por ${ad.personName}`;
+                    }
+                    appData.tasks.unshift({
+                        id: generateId('tsk'),
+                        animalId: ad.animalId,
+                        type: 'Pós-Adoção',
+                        date: getDateOffset(15),
+                        time: '',
+                        description: `Contato de pós-adoção (+15 dias) com ${ad.personName}`,
+                        completed: false
+                    });
+                    showToast(`🎉 Adoção concluída! Pós-adoção agendado para +15 dias.`);
+                } else {
+                    showToast(`Etapa avançada para "${ad.stage}"!`);
+                }
+                saveData();
+                renderLtsAndAdoption();
+                updateGlobalBadges();
+            }
+        }
+
+        function openLtModal() {
+            openModal('Cadastrar Lar Temporário (LT)', `
+                <form onsubmit="handleAddLt(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Voluntário *</label>
+                        <input type="text" name="name" required placeholder="Ex: Carla Mendes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp (com DDD) *</label>
+                            <input type="tel" name="phone" required placeholder="42999998888" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Aceita *</label>
+                            <select name="accepts" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="Ambos">Cães e Gatos</option>
+                                <option value="Cães">Apenas Cães</option>
+                                <option value="Gatos">Apenas Gatos</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Bairro / Cidade (opcional)</label>
+                        <input type="text" name="neighborhood" placeholder="Ex: Centro - Porto União" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold">Salvar LT</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddLt(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            appData.lts.unshift({
+                id: generateId('lt'),
+                name: fd.get('name').trim(),
+                phone: fd.get('phone').trim(),
+                accepts: fd.get('accepts'),
+                neighborhood: fd.get('neighborhood').trim(),
+                status: 'Disponível'
+            });
+            saveData();
+            closeModal();
+            renderLtsAndAdoption();
+            showToast('Novo Lar Temporário cadastrado!');
+        }
+
+        function openAdoptionModal() {
+            const animalOptions = appData.animals
+                .filter(a => a.status !== 'Adotado')
+                .map(a => `<option value="${a.id}">${escapeHTML(a.name)} (${escapeHTML(a.species)})</option>`)
+                .join('');
+
+            openModal('Novo Interessado em Adoção', `
+                <form onsubmit="handleAddAdoption(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Interessado *</label>
+                        <input type="text" name="personName" required placeholder="Ex: Fernanda Lima" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp *</label>
+                            <input type="tel" name="phone" required placeholder="42999998888" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Animal Desejado *</label>
+                            <select name="animalId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                ${animalOptions || '<option value="">Nenhum animal disponível</option>'}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Observações (opcional)</label>
+                        <textarea name="notes" rows="2" placeholder="Casa telada, outros pets, disponibilidade..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold">Adicionar à Fila</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddAdoption(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            appData.adoptions.unshift({
+                id: generateId('ado'),
+                personName: fd.get('personName').trim(),
+                phone: fd.get('phone').trim(),
+                animalId: fd.get('animalId'),
+                stage: 'Conversa Inicial',
+                adoptedDate: '',
+                notes: fd.get('notes').trim()
+            });
+            saveData();
+            closeModal();
+            renderLtsAndAdoption();
+            showToast('Interessado adicionado à fila de adoção!');
+        }
+
+        // ====================================================================
+        // ABA 5: ESTOQUE & PONTOS DE COLETA
+        // ====================================================================
+        function renderStockAndPoints() {
+            const stockGrid = document.getElementById('stock-grid');
+            const pointsGrid = document.getElementById('collection-points-grid');
+            const alertCard = document.getElementById('instagram-alert-card');
+            const alertSummary = document.getElementById('instagram-alert-summary');
+
+            const criticalItems = appData.stock.filter(s => s.status === 'acabando');
+            const attentionItems = appData.stock.filter(s => s.status === 'atencao');
+
+            // Exibe alerta para pedido de doação no Instagram quando há itens acabando ou em atenção
+            if (criticalItems.length > 0 || attentionItems.length > 0) {
+                alertCard.classList.remove('hidden');
+                const parts = [];
+                if (criticalItems.length > 0) {
+                    parts.push(`Urgente: ${criticalItems.map(i => i.name).join(', ')}`);
+                }
+                if (attentionItems.length > 0) {
+                    parts.push(`Atenção: ${attentionItems.map(i => i.name).join(', ')}`);
+                }
+                alertSummary.textContent = parts.join(' • ');
+            } else {
+                alertCard.classList.add('hidden');
+            }
+
+            // Renderiza o termômetro de estoque
+            if (appData.stock.length === 0) {
+                stockGrid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Nenhum item cadastrado no estoque.</div>`;
+            } else {
+                stockGrid.innerHTML = appData.stock.map(item => {
+                    const levels = [
+                        { key: 'tranquilo', label: 'Tranquilo', activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm' },
+                        { key: 'atencao', label: 'Atenção', activeClass: 'bg-amber-500 text-white border-amber-500 shadow-sm' },
+                        { key: 'acabando', label: 'Acabando', activeClass: 'bg-red-600 text-white border-red-600 shadow-sm' }
+                    ];
+
+                    return `
+                        <div class="bg-white rounded-2xl border ${item.status === 'acabando' ? 'border-red-300 bg-red-50/20' : 'border-slate-200/80'} p-4 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">${escapeHTML(item.name)}</h3>
+                                <button onclick="confirmDeleteStockItem('${item.id}')" title="Remover item" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${levels.map(lv => `
+                                    <button onclick="updateStockStatus('${item.id}', '${lv.key}')" class="py-2 px-2 rounded-xl text-xs font-bold border transition-all ${
+                                        item.status === lv.key
+                                            ? lv.activeClass
+                                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                    }">${lv.label}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Renderiza os pontos de coleta
+            if (appData.collectionPoints.length === 0) {
+                pointsGrid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Nenhum ponto de coleta cadastrado.</div>`;
+            } else {
+                pointsGrid.innerHTML = appData.collectionPoints.map(cp => `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHTML(cp.name)}</h3>
+                                <button onclick="confirmDeleteCollectionPoint('${cp.id}')" title="Remover ponto" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p class="text-xs text-slate-500 flex items-start gap-1.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"></i>
+                                <span>${escapeHTML(cp.address)}</span>
+                            </p>
+                            <p class="text-xs font-semibold text-slate-600 pt-1">
+                                Última coleta: <span class="text-brand-700">${daysSince(cp.lastPickup)}</span> (${formatDateBR(cp.lastPickup)})
+                            </p>
+                        </div>
+                        <button onclick="registerPickupToday('${cp.id}')" class="w-full py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Registrar Coleta Hoje</span>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            updateGlobalBadges();
+            refreshIcons();
+        }
+
+        function updateStockStatus(id, newStatus) {
+            const item = appData.stock.find(s => s.id === id);
+            if (!item) return;
+            item.status = newStatus;
+            saveData();
+            renderStockAndPoints();
+            showToast(`Estoque de "${item.name}" atualizado!`);
+        }
+
+        function confirmDeleteStockItem(id) {
+            const item = appData.stock.find(s => s.id === id);
+            if (!item) return;
+            openConfirmDeleteModal({
+                title: 'Excluir Item de Estoque',
+                message: `Deseja remover "${item.name}" do termômetro de estoque?`,
+                onConfirm: () => {
+                    appData.stock = appData.stock.filter(s => s.id !== id);
+                    saveData();
+                    renderStockAndPoints();
+                    showToast('Item removido do estoque.', 'info');
+                }
+            });
+        }
+
+        function openStockItemModal() {
+            openModal('Novo Item de Estoque', `
+                <form onsubmit="handleAddStockItem(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Item *</label>
+                        <input type="text" name="name" required placeholder="Ex: Sachê Gato, Jornal, Desinfetante..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nível Atual *</label>
+                        <select name="status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="tranquilo">Tranquilo</option>
+                            <option value="atencao">Atenção</option>
+                            <option value="acabando">Acabando</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold">Adicionar Item</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddStockItem(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            appData.stock.push({
+                id: generateId('stk'),
+                name: fd.get('name').trim(),
+                status: fd.get('status')
+            });
+            saveData();
+            closeModal();
+            renderStockAndPoints();
+            showToast('Item adicionado ao estoque!');
+        }
+
+        function registerPickupToday(id) {
+            const cp = appData.collectionPoints.find(p => p.id === id);
+            if (!cp) return;
+            cp.lastPickup = getDateOffset(0);
+            saveData();
+            renderStockAndPoints();
+            showToast(`Coleta registrada hoje em ${cp.name}!`);
+        }
+
+        function confirmDeleteCollectionPoint(id) {
+            const cp = appData.collectionPoints.find(p => p.id === id);
+            if (!cp) return;
+            openConfirmDeleteModal({
+                title: 'Excluir Ponto de Coleta',
+                message: `Deseja remover o ponto de coleta "${cp.name}"?`,
+                details: cp.address,
+                onConfirm: () => {
+                    appData.collectionPoints = appData.collectionPoints.filter(p => p.id !== id);
+                    saveData();
+                    renderStockAndPoints();
+                    showToast('Ponto de coleta removido.', 'info');
+                }
+            });
+        }
+
+        function openCollectionPointModal() {
+            openModal('Novo Ponto de Coleta', `
+                <form onsubmit="handleAddCollectionPoint(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Parceiro *</label>
+                        <input type="text" name="name" required placeholder="Ex: Pet Shop Amigo Fiel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Endereço *</label>
+                        <input type="text" name="address" required placeholder="Rua, número, bairro e cidade" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-semibold">Salvar Ponto</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddCollectionPoint(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            appData.collectionPoints.push({
+                id: generateId('cp'),
+                name: fd.get('name').trim(),
+                address: fd.get('address').trim(),
+                lastPickup: getDateOffset(0)
+            });
+            saveData();
+            closeModal();
+            renderStockAndPoints();
+            showToast('Novo ponto de coleta cadastrado!');
+        }
+
+        function copyInstagramDonationText() {
+            const urgent = appData.stock.filter(s => s.status === 'acabando').map(s => `• ${s.name}`);
+            const attention = appData.stock.filter(s => s.status === 'atencao').map(s => `• ${s.name}`);
+            const points = appData.collectionPoints.map(p => `📍 ${p.name} (${p.address})`);
+
+            let text = `🐾 SOS ESTOQUE • FOCINHOS INDEFESOS 🐾\n\nPessoal, nossos resgatados precisam da sua ajuda! Estamos precisando repor:\n`;
+            if (urgent.length) text += `\n🚨 URGENTE:\n${urgent.join('\n')}\n`;
+            if (attention.length) text += `\n⚠️ ACABANDO EM BREVE:\n${attention.join('\n')}\n`;
+            if (points.length) text += `\nVocê pode deixar sua doação nos nossos pontos de coleta:\n${points.join('\n')}\n`;
+            text += `\nQualquer ajuda faz toda a diferença! Compartilhe com os amigos 💚`;
+
+            // Copia usando textarea + execCommand para máxima compatibilidade em iframes e mobile
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (err) {
+                copied = false;
+            }
+            document.body.removeChild(textarea);
+
+            if (copied) {
+                showToast('Texto copiado! Cole direto no Instagram.');
+            } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast('Texto copiado! Cole direto no Instagram.'))
+                    .catch(() => showToast('Não foi possível copiar automaticamente.', 'error'));
+            } else {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            }
+        }
+
+        // ==================== MODO APLICATIVO NATIVO (PWA & FULLSCREEN) ====================
+        let deferredInstallPrompt = null;
+
+        /**
+         * Gera dinamicamente o ícone do aplicativo (PNG via Canvas) sem depender
+         * de arquivos externos, mantendo o projeto 100% em arquivo único.
+         */
+        function generateAppIconDataUrl(size = 512) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Fundo verde-petróleo da identidade da ONG
+            const grad = ctx.createLinearGradient(0, 0, size, size);
+            grad.addColorStop(0, '#14B8A6');
+            grad.addColorStop(1, '#0F766E');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Desenho estilizado de uma patinha branca centralizada
+            ctx.fillStyle = '#FFFFFF';
+            const cx = size * 0.5;
+            const cy = size * 0.56;
+
+            // Almofada principal
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + size * 0.08, size * 0.17, size * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4 dedinhos da patinha
+            const toes = [
+                { x: -0.21, y: -0.05, rx: 0.065, ry: 0.085, rot: -0.35 },
+                { x: -0.08, y: -0.17, rx: 0.068, ry: 0.092, rot: -0.12 },
+                { x: 0.08, y: -0.17, rx: 0.068, ry: 0.092, rot: 0.12 },
+                { x: 0.21, y: -0.05, rx: 0.065, ry: 0.085, rot: 0.35 }
+            ];
+            toes.forEach(t => {
+                ctx.save();
+                ctx.translate(cx + size * t.x, cy + size * t.y);
+                ctx.rotate(t.rot);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, size * t.rx, size * t.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function isRunningStandalone() {
+            return window.matchMedia('(display-mode: standalone)').matches ||
+                   window.matchMedia('(display-mode: fullscreen)').matches ||
+                   window.navigator.standalone === true;
+        }
+
+        function isIOSDevice() {
+            return (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+                   !window.MSStream;
+        }
+
+        function initPWA() {
+            try {
+                const icon180 = generateAppIconDataUrl(180);
+                const icon192 = generateAppIconDataUrl(192);
+                const icon512 = generateAppIconDataUrl(512);
+
+                // Injeta ícone da tela inicial (180x180 ideal para iPhone) e favicon dinamicamente
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.sizes = '180x180';
+                appleIcon.href = icon180;
+                document.head.appendChild(appleIcon);
+
+                const favicon = document.createElement('link');
+                favicon.rel = 'icon';
+                favicon.type = 'image/png';
+                favicon.href = icon192;
+                document.head.appendChild(favicon);
+
+                // No iOS Safari, <link rel="manifest"> com data: URL não é suportado e pode
+                // anular o modo tela cheia da meta tag apple-mobile-web-app-capable.
+                // Por isso injetamos o manifesto dinâmico apenas fora do iOS (Android / Desktop).
+                if (!isIOSDevice()) {
+                    const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+                    const currentUrl = window.location.href.split('#')[0];
+                    const baseScope = isHttp ? currentUrl.substring(0, currentUrl.lastIndexOf('/') + 1) : './';
+
+                    const manifest = {
+                        name: 'Focinhos Indefesos • Gestão ONG',
+                        short_name: 'Focinhos',
+                        description: 'Gestão diária de finanças, animais resgatados, agenda, LTs e estoque.',
+                        start_url: currentUrl,
+                        scope: baseScope,
+                        display: 'standalone',
+                        display_override: ['standalone', 'fullscreen'],
+                        orientation: 'portrait',
+                        background_color: '#F8FAFC',
+                        theme_color: '#0F766E',
+                        icons: [
+                            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                        ]
+                    };
+
+                    const manifestLink = document.createElement('link');
+                    manifestLink.id = 'pwa-manifest';
+                    manifestLink.rel = 'manifest';
+                    manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                    document.head.appendChild(manifestLink);
+                }
+
+                const installBtn = document.getElementById('btn-install-pwa');
+                if (installBtn && isRunningStandalone()) {
+                    installBtn.classList.add('hidden');
+                }
+
+                // Captura o prompt nativo de instalação (Android Chrome / Edge / Desktop)
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredInstallPrompt = e;
+                    if (installBtn) installBtn.classList.remove('hidden');
+                });
+
+                window.addEventListener('appinstalled', () => {
+                    deferredInstallPrompt = null;
+                    if (installBtn) installBtn.classList.add('hidden');
+                    showToast('Aplicativo instalado na tela inicial!');
+                });
+            } catch (err) {
+                console.warn('PWA init warning:', err);
+            }
+        }
+
+        function toggleBrowserFullscreen() {
+            const docEl = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (docEl.requestFullscreen) {
+                    docEl.requestFullscreen()
+                        .then(() => {
+                            closeModal();
+                            showToast('Modo tela cheia ativado!', 'info');
+                        })
+                        .catch(() => showToast('Seu navegador bloqueou a tela cheia direta.', 'warning'));
+                } else {
+                    showToast('Tela cheia direta não suportada neste navegador.', 'warning');
+                }
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+                closeModal();
+            }
+        }
+
+        async function handleInstallAppClick() {
+            // Se o navegador já liberou a instalação nativa direta, dispara agora
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                if (choice.outcome === 'accepted') {
+                    showToast('Instalando aplicativo...');
+                }
+                deferredInstallPrompt = null;
+                return;
+            }
+
+            const isLocalFile = window.location.protocol === 'file:';
+            const isHttps = window.location.protocol === 'https:';
+            const isInIframe = window.self !== window.top;
+            const isIOS = isIOSDevice();
+            const hasAppleMetaInHead = document.head.querySelector('meta[name="apple-mobile-web-app-capable"]')?.content === 'yes';
+            const supportsFullscreen = Boolean(document.documentElement.requestFullscreen);
+
+            openModal('Abrir como Aplicativo (Tela Cheia)', `
+                <div class="space-y-4 text-sm text-slate-700">
+                    <!-- Versão do Software -->
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                            <p class="font-bold text-amber-900">Focinhos Indefesos ${escapeHTML(APP_VERSION)}</p>
+                            <p class="text-amber-800/80">${escapeHTML(APP_STAGE)} • Software em desenvolvimento</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 font-bold uppercase text-[10px]">Alpha</span>
+                    </div>
+
+                    <!-- Diagnóstico técnico automático -->
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                        <p class="font-bold text-slate-800">Diagnóstico deste endereço:</p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <span class="px-2 py-1 rounded-lg ${isHttps ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-semibold">
+                                ${isHttps ? '✓ Link HTTPS' : '⚠ Não é HTTPS'}
+                            </span>
+                            <span class="px-2 py-1 rounded-lg ${!isInIframe ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'} font-semibold">
+                                ${!isInIframe ? '✓ Página direta' : '✕ Dentro de iframe'}
+                            </span>
+                            <span class="px-2 py-1 rounded-lg ${hasAppleMetaInHead ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'} font-semibold">
+                                ${hasAppleMetaInHead ? '✓ Tag iOS no head' : '✕ Tag iOS fora do head'}
+                            </span>
+                            <span class="px-2 py-1 rounded-lg ${isRunningStandalone() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'} font-semibold">
+                                ${isRunningStandalone() ? '✓ Modo App ativo' : '• Aberto no navegador'}
+                            </span>
+                        </div>
+                    </div>
+
+                    ${isInIframe ? `
+                        <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 space-y-1.5">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0"></i>
+                                App rodando incorporado (ex: Google Sites)
+                            </p>
+                            <p class="text-xs leading-relaxed">
+                                Plataformas como o Google Sites colocam o código dentro de uma janela interna (iframe). Por isso o iPhone ignora o modo tela cheia. Publique o arquivo <strong>index.html</strong> diretamente no <strong>Netlify Drop</strong> ou <strong>GitHub Pages</strong> para abrir como aplicativo real.
+                            </p>
+                        </div>
+                    ` : ''}
+
+                    ${isLocalFile ? `
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                                Arquivo local detectado (file://)
+                            </p>
+                            <p class="text-xs leading-relaxed">
+                                Por segurança, Android e iOS só removem a barra do navegador quando o app é aberto por um link <strong>HTTPS</strong>.
+                                Hospede este único arquivo gratuitamente no <strong>Netlify Drop</strong>, <strong>GitHub Pages</strong> ou <strong>Vercel</strong> e abra o link no celular para instalar em tela cheia de verdade.
+                            </p>
+                        </div>
+                    ` : ''}
+
+                    ${isIOS ? `
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <p class="font-bold text-slate-900">Como instalar no iPhone / iPad (Safari):</p>
+                            <ol class="list-decimal list-inside space-y-1 text-xs text-slate-600">
+                                <li>Se já existir um ícone antigo na tela inicial, <strong>apague-o primeiro</strong> (o iOS guarda o modo antigo).</li>
+                                <li>Abra este link direto no <strong>Safari</strong> (não pelo navegador interno do WhatsApp).</li>
+                                <li>Toque em <strong>Compartilhar</strong> (quadrado com seta para cima) → <strong>"Adicionar à Tela de Início"</strong>.</li>
+                                <li>Se aparecer a chave <strong>"Abrir como App Web"</strong>, deixe-a <strong>ativada</strong> e toque em <strong>Adicionar</strong>.</li>
+                            </ol>
+                        </div>
+                    ` : `
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <p class="font-bold text-slate-900">Como instalar no Android (Chrome):</p>
+                            <ol class="list-decimal list-inside space-y-1 text-xs text-slate-600">
+                                <li>Abra o link <strong>HTTPS</strong> do app no Google Chrome.</li>
+                                <li>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito.</li>
+                                <li>Toque em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+                            </ol>
+                        </div>
+                    `}
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        ${supportsFullscreen ? `
+                            <button type="button" onclick="toggleBrowserFullscreen()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+                                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                                <span>${document.fullscreenElement ? 'Sair da Tela Cheia' : 'Testar Tela Cheia Agora'}</span>
+                            </button>
+                        ` : ''}
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold">Entendi</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        function renderAll() {
+            renderFinances();
+            renderAnimals();
+            renderAgenda();
+            renderLtsAndAdoption();
+            renderStockAndPoints();
+            updateGlobalBadges();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const badgeEl = document.getElementById('app-version-badge');
+            const footerEl = document.getElementById('app-footer-version');
+            if (badgeEl) badgeEl.textContent = APP_VERSION;
+            if (footerEl) footerEl.textContent = `Focinhos Indefesos • ${APP_VERSION} (${APP_STAGE})`;
+
+            initPWA();
+            renderAll();
+            // Evita re-renderização duplicada do gráfico e rolagem desnecessária ao abrir o app
+            switchTab('financas', { shouldRender: false, shouldScroll: false });
+        });
+    </script>
+</body>
+</html>
